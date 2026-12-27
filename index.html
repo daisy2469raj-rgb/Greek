@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>GREERY · Olympian Fine Jewellery</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,400&display=swap" rel="stylesheet" />
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+<style>
+:root{--gold:#d9b96b;--gold-2:#f5e2a6;--ink:#060607;--panel:#0d0d10;--line:rgba(217,185,107,.22);--text:#f4efe4;--muted:#9b958a;--red:#7d1622;}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--ink);color:var(--text);font-family:'Cormorant Garamond',Georgia,serif;overflow:hidden}
+button,input,select{font-family:inherit}
+.gold-text{background:linear-gradient(180deg,#fff6d5 0%,#e6c77e 45%,#8d6b2c 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* ---------- HERO ---------- */
+#hero{position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block}
+#vignette{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 40%,rgba(0,0,0,.88) 100%)}
+#flash{position:fixed;inset:0;z-index:95;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 50%,#fff8dc,#e2bd6a 35%,#2a1d07 80%);transition:opacity 1s ease}
+#flash.on{opacity:.9}
+.btn{font-family:Cinzel,serif;font-size:12px;letter-spacing:.28em;text-transform:uppercase;padding:16px 34px;border:1px solid var(--gold);background:rgba(0,0,0,.25);color:var(--gold-2);cursor:pointer;transition:.45s;backdrop-filter:blur(4px)}
+.btn:hover{background:var(--gold);color:#000;box-shadow:0 0 36px rgba(217,185,107,.4)}
+.btn.solid{background:var(--red);border-color:var(--red);color:#fff}
+.btn.solid:hover{background:#a1213a;color:#fff;box-shadow:0 0 36px rgba(160,30,55,.5)}
+
+#start{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;text-align:center;background:radial-gradient(ellipse at center,rgba(0,0,0,.25),rgba(0,0,0,.94));transition:opacity 1.6s ease}
+#start.hide{opacity:0;pointer-events:none}
+#start .eyebrow{font-family:Cinzel,serif;font-size:13px;letter-spacing:.5em;color:var(--muted);text-transform:uppercase}
+#start h1{font-family:Cinzel,serif;font-weight:700;font-size:clamp(56px,11vw,170px);letter-spacing:.32em;padding-left:.32em;line-height:1}
+#start .tag{font-style:italic;font-size:clamp(18px,2vw,24px);color:#cfc6b2}
+#start small{color:#6d675d;letter-spacing:.2em;font-size:13px}
+.row-btns{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+
+#heroUI{position:fixed;inset:0;z-index:10;pointer-events:none;opacity:0;transition:opacity 1.4s ease}
+#heroUI.show{opacity:1}
+#brandTop{position:absolute;top:26px;left:40px;font-family:Cinzel,serif;font-weight:700;font-size:20px;letter-spacing:.42em}
+#skipBtn{position:absolute;top:22px;right:30px;pointer-events:auto;padding:10px 18px;font-size:11px}
+#subtitle{position:absolute;left:8%;right:8%;bottom:165px;text-align:center;font-style:italic;font-size:clamp(20px,2.3vw,30px);color:#f2e9d4;text-shadow:0 2px 24px #000;transition:opacity .8s ease;min-height:40px}
+#progress{position:absolute;left:12%;right:12%;bottom:62px;height:1px;background:rgba(217,185,107,.2)}
+#progressBar{height:100%;width:0;background:linear-gradient(90deg,transparent,var(--gold-2))}
+#cta{position:absolute;left:0;right:0;bottom:78px;display:flex;justify-content:center;opacity:0;pointer-events:none;transition:opacity 1.2s ease}
+#cta.show{opacity:1;pointer-events:auto}
+
+/* ---------- CATALOG ---------- */
+#catalog{position:fixed;inset:0;z-index:30;background:#060607;overflow-y:auto;opacity:0;pointer-events:none;transition:opacity 1s ease}
+#catalog.open{opacity:1;pointer-events:auto}
+.topbar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:26px;padding:16px 48px;background:rgba(6,6,7,.86);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.logo{font-family:Cinzel,serif;font-weight:700;font-size:24px;letter-spacing:.42em;white-space:nowrap}
+.nav{display:flex;gap:24px}
+.nav a{font-family:Cinzel,serif;font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);cursor:pointer;padding-bottom:4px;border-bottom:1px solid transparent;transition:.3s}
+.nav a:hover,.nav a.on{color:var(--gold-2);border-color:var(--gold)}
+.search{margin-left:auto;background:transparent;border:1px solid var(--line);color:var(--text);padding:10px 16px;width:260px;font-size:16px;outline:none}
+.search:focus{border-color:var(--gold)}
+.iconbtn{background:none;border:1px solid var(--line);color:var(--gold-2);padding:9px 14px;cursor:pointer;font-family:Cinzel,serif;font-size:11px;letter-spacing:.2em;text-transform:uppercase;transition:.3s;white-space:nowrap}
+.iconbtn:hover{border-color:var(--gold);background:rgba(217,185,107,.08)}
+.iconbtn b{color:#fff;font-weight:600;margin-left:4px}
+.banner{position:relative;height:46vh;min-height:340px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px;background:radial-gradient(ellipse at 50% 0%,rgba(125,22,34,.35),transparent 60%),radial-gradient(ellipse at 50% 120%,rgba(217,185,107,.18),transparent 55%),#070708;border-bottom:1px solid var(--line)}
+.banner .eyebrow{font-family:Cinzel,serif;font-size:12px;letter-spacing:.5em;color:var(--gold);text-transform:uppercase;margin-bottom:18px}
+.banner h2{font-family:Cinzel,serif;font-weight:600;font-size:clamp(34px,5vw,64px);letter-spacing:.06em;margin-bottom:14px}
+.banner p{font-style:italic;font-size:20px;color:#cfc6b2;max-width:680px}
+.layout{display:grid;grid-template-columns:250px 1fr;gap:40px;padding:44px 48px 80px;max-width:1520px;margin:0 auto}
+.side{position:sticky;top:96px;align-self:start}
+.side h4{font-family:Cinzel,serif;font-size:12px;letter-spacing:.3em;text-transform:uppercase;color:var(--gold);margin:26px 0 12px;font-weight:600}
+.side label{display:flex;align-items:center;gap:10px;font-size:19px;color:#ddd5c3;margin-bottom:9px;cursor:pointer}
+.side input[type=checkbox]{accent-color:var(--red);width:15px;height:15px}
+.side input[type=range]{width:100%;accent-color:var(--gold)}
+.link{background:none;border:none;color:var(--gold);cursor:pointer;font-size:17px;text-decoration:underline;margin-top:14px;font-family:inherit}
+.perks{margin-top:34px;padding:18px;border:1px solid var(--line);font-size:17px;line-height:1.6;color:#b9b2a2}
+.toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:26px;font-size:19px;color:var(--muted)}
+.toolbar select{background:#0d0d10;color:var(--text);border:1px solid var(--line);padding:9px 14px;font-size:16px;outline:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:30px}
+.card{position:relative;background:linear-gradient(180deg,#131317,#0b0b0e);border:1px solid var(--line);padding:18px 18px 20px;transition:transform .5s ease,box-shadow .5s ease,border-color .5s;transform-style:preserve-3d}
+.card:hover{box-shadow:0 34px 60px rgba(0,0,0,.65),0 0 0 1px rgba(217,185,107,.55);border-color:rgba(217,185,107,.6)}
+.imgbox{aspect-ratio:1;display:grid;place-items:center;cursor:pointer;overflow:hidden;background:radial-gradient(circle at 50% 40%,#22222a,#070709 72%)}
+.imgbox img{width:90%;height:90%;object-fit:contain;transition:transform .9s cubic-bezier(.2,.7,.2,1);filter:drop-shadow(0 18px 24px rgba(0,0,0,.6))}
+.card:hover .imgbox img{transform:scale(1.09) rotate(-3deg)}
+.ph{width:60%;height:60%;border-radius:50%;background:radial-gradient(circle,#2a2a30,#0b0b0e);animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.4}}
+.badge{position:absolute;top:14px;left:14px;z-index:2;font-family:Cinzel,serif;font-size:10px;letter-spacing:.2em;text-transform:uppercase;background:var(--red);color:#fff;padding:5px 9px}
+.wish{position:absolute;top:10px;right:10px;z-index:2;background:none;border:none;color:var(--gold-2);font-size:22px;cursor:pointer;transition:.3s}
+.wish:hover,.wish.on{color:#e0485d;transform:scale(1.2)}
+.meta{padding-top:16px}
+.meta small{font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);font-family:Cinzel,serif}
+.meta h3{font-family:Cinzel,serif;font-weight:600;font-size:21px;margin:8px 0 6px;line-height:1.25}
+.stars{color:var(--gold);font-size:15px;letter-spacing:2px}
+.stars span{color:var(--muted);letter-spacing:0;margin-left:6px;font-size:14px}
+.row{display:flex;justify-content:space-between;align-items:center;margin-top:14px;gap:10px}
+.row b{font-size:24px;font-weight:600;color:#fff}
+.add{background:transparent;border:1px solid var(--gold);color:var(--gold-2);padding:9px 14px;font-family:Cinzel,serif;font-size:10px;letter-spacing:.16em;text-transform:uppercase;cursor:pointer;transition:.3s}
+.add:hover{background:var(--red);border-color:var(--red);color:#fff}
+.empty{font-size:22px;color:var(--muted);font-style:italic}
+footer{border-top:1px solid var(--line);padding:40px 48px;text-align:center;color:var(--muted);font-size:17px}
+footer .logo{margin-bottom:10px;display:inline-block}
+
+/* ---------- MODAL ---------- */
+#modal{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.8);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;padding:28px}
+#modal.open{display:flex}
+.modal-box{width:min(1180px,100%);max-height:92vh;overflow:auto;display:grid;grid-template-columns:1.1fr 1fr;background:#0c0c0f;border:1px solid var(--line);position:relative}
+#viewerWrap{min-height:560px;position:relative;background:radial-gradient(circle at 50% 40%,#1c1c24,#060607 75%)}
+#viewerWrap canvas{width:100%!important;height:100%!important;display:block;position:absolute;inset:0}
+.viewerHint{position:absolute;bottom:18px;left:0;right:0;text-align:center;font-size:14px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);font-family:Cinzel,serif}
+.info{padding:44px 42px;position:relative}
+.info .x{position:absolute;top:14px;right:18px;background:none;border:none;color:var(--gold);font-size:30px;cursor:pointer}
+.info small{font-family:Cinzel,serif;letter-spacing:.3em;text-transform:uppercase;color:var(--gold);font-size:12px}
+.info h2{font-family:Cinzel,serif;font-weight:600;font-size:34px;margin:10px 0 10px;line-height:1.2}
+.info .price{font-size:32px;font-weight:600;margin:14px 0}
+.info .desc{font-size:19px;line-height:1.6;color:#cfc6b2;margin-bottom:20px}
+.specs{list-style:none;border-top:1px solid var(--line);margin:18px 0}
+.specs li{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line);font-size:18px}
+.specs span{color:var(--muted)}
+.info label{display:block;font-size:17px;color:var(--muted);margin:16px 0}
+.info select{margin-left:10px;background:#0d0d10;color:var(--text);border:1px solid var(--line);padding:8px 12px;font-size:16px}
+.row2{display:flex;gap:12px;margin-top:22px;flex-wrap:wrap}
+.row2 .btn{padding:15px 22px}
+.fine{margin-top:20px;font-size:15px;color:var(--muted);letter-spacing:.04em}
+
+/* ---------- CART ---------- */
+#cartOverlay{position:fixed;inset:0;z-index:65;background:rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:opacity .5s}
+#cartOverlay.open{opacity:1;pointer-events:auto}
+#cart{position:fixed;top:0;right:0;height:100%;width:min(460px,100%);z-index:70;background:#0c0c0f;border-left:1px solid var(--line);transform:translateX(105%);transition:transform .6s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column}
+#cart.open{transform:none}
+.cart-head{display:flex;justify-content:space-between;align-items:center;padding:26px 30px;border-bottom:1px solid var(--line)}
+.cart-head h3{font-family:Cinzel,serif;font-weight:600;font-size:22px;letter-spacing:.1em}
+.cart-head button{background:none;border:none;color:var(--gold);font-size:30px;cursor:pointer}
+#cartItems{flex:1;overflow-y:auto;padding:20px 30px}
+.line{display:grid;grid-template-columns:86px 1fr auto;gap:16px;padding:16px 0;border-bottom:1px solid var(--line);align-items:start}
+.line .thumb{width:86px;height:86px;background:radial-gradient(circle,#1d1d24,#08080a);display:grid;place-items:center}
+.line .thumb img{width:100%;height:100%;object-fit:contain}
+.line h4{font-family:Cinzel,serif;font-weight:600;font-size:16px}
+.line small{color:var(--muted);font-size:14px}
+.qty{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+.qty button{background:none;border:1px solid var(--line);color:var(--gold-2);width:28px;height:28px;cursor:pointer}
+.qty .rm{width:auto;padding:0 8px;font-size:13px;color:var(--muted);border:none;text-decoration:underline}
+.cart-foot{padding:24px 30px;border-top:1px solid var(--line)}
+.cart-foot .r{display:flex;justify-content:space-between;font-size:22px;margin-bottom:16px}
+#toast{position:fixed;left:50%;bottom:34px;transform:translate(-50%,30px);z-index:90;background:#0c0c0f;border:1px solid var(--gold);padding:14px 26px;font-size:17px;opacity:0;pointer-events:none;transition:.5s;color:var(--gold-2)}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media (max-width:900px){
+  .topbar{flex-wrap:wrap;padding:14px 20px}.nav{display:none}.search{width:100%;margin:0;order:5}
+  .layout{grid-template-columns:1fr;padding:30px 20px}.side{position:static}
+  .modal-box{grid-template-columns:1fr}#viewerWrap{min-height:380px}
+  #brandTop{left:20px}
+}
+</style>
+</head>
+<body>
+
+<canvas id="hero"></canvas>
+<div id="vignette"></div>
+<div id="flash"></div>
+
+<!-- START SCREEN -->
+<section id="start">
+  <div class="eyebrow">Maison GREERY · The Olympian Atelier</div>
+  <h1 class="gold-text">GREERY</h1>
+  <div class="tag">Fine jewellery of the gods</div>
+  <div class="row-btns">
+    <button class="btn" id="beginBtn">Begin the Ritual</button>
+    <button class="btn" id="enterDirect" style="border-color:rgba(255,255,255,.18);color:#b9b2a2">Enter the Atelier</button>
+  </div>
+  <small>Best experienced full screen with sound on</small>
+</section>
+
+<!-- HERO OVERLAY -->
+<div id="heroUI">
+  <div id="brandTop" class="gold-text">GREERY</div>
+  <button class="btn" id="skipBtn">Skip Ritual</button>
+  <div id="subtitle"></div>
+  <div id="progress"><div id="progressBar"></div></div>
+  <div id="cta"><button class="btn solid" id="ctaBtn">Enter the Atelier</button></div>
+</div>
+
+<!-- CATALOG -->
+<main id="catalog">
+  <header class="topbar">
+    <div class="logo gold-text">GREERY</div>
+    <nav class="nav">
+      <a data-cat="All" class="on">All</a>
+      <a data-cat="Rings">Rings</a>
+      <a data-cat="Necklaces">Necklaces</a>
+      <a data-cat="Earrings">Earrings</a>
+      <a data-cat="Bracelets">Bracelets</a>
+      <a data-cat="Pendants">Pendants</a>
+    </nav>
+    <input id="search" class="search" placeholder="Search jewels, gems, metals…" />
+    <button class="iconbtn" id="wishBtn">♡ Wishlist<b id="wishCount">0</b></button>
+    <button class="iconbtn" id="bagBtn">Bag<b id="bagCount">0</b></button>
+    <button class="iconbtn" id="backHero">⟵ Ritual</button>
+  </header>
+
+  <section class="banner">
+    <div class="eyebrow">The Olympian Collection · MMXXV</div>
+    <h2 class="gold-text">Jewels Worthy of the Gods</h2>
+    <p>Hand-set 18K gold, rare brilliant diamonds and Ceylon sapphires, crafted in our atelier.</p>
+  </section>
+
+  <div class="layout">
+    <aside class="side">
+      <h4>Metal</h4>
+      <label><input type="checkbox" data-metal="gold" /> 18K Yellow Gold</label>
+      <label><input type="checkbox" data-metal="white" /> Platinum</label>
+      <h4>Gemstone</h4>
+      <label><input type="checkbox" data-gem="diamond" /> Diamond</label>
+      <label><input type="checkbox" data-gem="sapphire" /> Ceylon Sapphire</label>
+      <h4>Price</h4>
+      <input type="range" id="price" min="1000" max="30000" step="100" value="30000" />
+      <div id="priceVal" style="color:var(--muted);font-size:17px;margin-top:6px">Up to $30,000</div>
+      <button class="link" id="clearFilters">Clear all filters</button>
+      <div class="perks">Complimentary insured worldwide delivery<br>Lifetime polishing &amp; resizing<br>Certificate of authenticity<br>30-day returns</div>
+    </aside>
+    <section>
+      <div class="toolbar">
+        <span id="count"></span>
+        <select id="sort">
+          <option value="featured">Featured</option>
+          <option value="low">Price: Low to High</option>
+          <option value="high">Price: High to Low</option>
+          <option value="rating">Top Rated</option>
+        </select>
+      </div>
+      <div class="grid" id="grid"></div>
+    </section>
+  </div>
+  <footer>
+    <div class="logo gold-text">GREERY</div>
+    <div>Maison GREERY · Fine Jewellery of the Olympian Atelier · Each piece is hand-finished and certified.</div>
+  </footer>
+</main>
+
+<!-- PRODUCT MODAL -->
+<div id="modal">
+  <div class="modal-box">
+    <div id="viewerWrap"><div class="viewerHint">Drag to rotate · Scroll to zoom</div></div>
+    <div class="info" id="info"></div>
+  </div>
+</div>
+
+<!-- CART -->
+<div id="cartOverlay"></div>
+<aside id="cart">
+  <div class="cart-head"><h3>Your Bag</h3><button id="closeCart">×</button></div>
+  <div id="cartItems"></div>
+  <div class="cart-foot">
+    <div class="r"><span>Subtotal</span><b id="subtotal">$0</b></div>
+    <button class="btn solid" id="checkout" style="width:100%">Checkout</button>
+  </div>
+</aside>
+<div id="toast"></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+/* ================= HELPERS ================= */
+const $ = (s) => document.querySelector(s);
+const fmt = (n) => '$' + n.toLocaleString('en-US');
+const smooth = (a, b, t) => { const x = Math.min(1, Math.max(0, (t - a) / (b - a))); return x * x * (3 - 2 * x); };
+const easeOutBack = (x) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+function randUnit() { const u = Math.random() * 2 - 1, t = Math.random() * Math.PI * 2, s = Math.sqrt(1 - u * u); return [s * Math.cos(t), u, s * Math.sin(t)]; }
+
+/* ================= CONSTANTS ================= */
+const JEWEL_POS = new THREE.Vector3(0, 0.9, 2.0);
+const JEWEL_SCALE = 1.5;
+const PANTHER_Y = -1.7, PANTHER_Z = 1.5;
+const PEND_Y = -1.25, PEND_S = 0.42;
+const ACC_T = [0.2, 0.36, 0.64, 0.8];
+const TITLE_W = 12.8, TITLE_H = 3.1, TITLE_Y = 1.0;
+const N = 18000;
+
+/* ================= RENDERER / SCENE ================= */
+const hero = $('#hero');
+const renderer = new THREE.WebGLRenderer({ canvas: hero, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x050506);
+scene.fog = new THREE.FogExp2(0x050506, 0.018);
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+
+let baseZ = 13.5;
+const camera = new THREE.PerspectiveCamera(34, innerWidth / innerHeight, 0.1, 300);
+camera.position.set(0, 0.9, baseZ);
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.85, 0.55, 0.2));
+composer.addPass(new OutputPass());
+
+scene.add(new THREE.AmbientLight(0x2a2a33, 0.35));
+const key = new THREE.DirectionalLight(0xfff1d6, 1.6); key.position.set(-5, 9, 9); scene.add(key);
+const rim = new THREE.DirectionalLight(0x7aa2ff, 1.2); rim.position.set(7, 4, -6); scene.add(rim);
+const spot = new THREE.SpotLight(0xffe2a8, 90, 0, 0.35, 0.7, 1.6);
+spot.position.set(0, 9, 7); spot.target.position.set(0, -1, 1.5);
+scene.add(spot, spot.target);
+
+/* ================= MATERIALS ================= */
+const METAL = {
+  gold: new THREE.MeshPhysicalMaterial({ color: 0xe8c77f, metalness: 1, roughness: 0.2, clearcoat: 0.35, clearcoatRoughness: 0.12, envMapIntensity: 1.5 }),
+  white: new THREE.MeshPhysicalMaterial({ color: 0xe6eaf0, metalness: 1, roughness: 0.14, clearcoat: 0.35, clearcoatRoughness: 0.1, envMapIntensity: 1.5 }),
+};
+const GEM = {
+  diamond: new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0, roughness: 0, transmission: 1, thickness: 0.8, ior: 2.4, specularIntensity: 1, envMapIntensity: 2.5, clearcoat: 1, flatShading: true }),
+  sapphire: new THREE.MeshPhysicalMaterial({ color: 0x1f4fe0, metalness: 0, roughness: 0.02, transmission: 0.55, thickness: 0.9, ior: 1.77, envMapIntensity: 2.6, clearcoat: 1, flatShading: true, attenuationColor: new THREE.Color(0x1638b8), attenuationDistance: 0.5 }),
+};
+
+function makeFurTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 512;
+  const g = c.getContext('2d');
+  g.fillStyle = '#777'; g.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 9000; i++) {
+    const x = Math.random() * 512, y = Math.random() * 512, l = 6 + Math.random() * 14, a = Math.random() * Math.PI * 2;
+    const v = (110 + Math.random() * 120) | 0;
+    g.strokeStyle = `rgba(${v},${v},${v},0.5)`; g.lineWidth = 0.8 + Math.random() * 0.8;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 3);
+  return t;
+}
+function softTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(128, 128, 10, 128, 128, 128);
+  gr.addColorStop(0, 'rgba(0,0,0,0.9)'); gr.addColorStop(0.6, 'rgba(0,0,0,0.35)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+  return new THREE.CanvasTexture(c);
+}
+function starTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.15, 'rgba(255,240,200,.8)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(63, 0, 2, 128); g.fillRect(0, 63, 128, 2);
+  return new THREE.CanvasTexture(c);
+}
+
+const furMat = new THREE.MeshPhysicalMaterial({ color: 0xf3f0e8, roughness: 0.4, metalness: 0, clearcoat: 0.6, clearcoatRoughness: 0.18, sheen: 0.7, sheenRoughness: 0.4, sheenColor: new THREE.Color(0xffffff), bumpMap: makeFurTexture(), bumpScale: 0.7, transparent: true });
+const darkMat = new THREE.MeshPhysicalMaterial({ color: 0x141416, roughness: 0.25, clearcoat: 1, transparent: true });
+const eyeMat = new THREE.MeshPhysicalMaterial({ color: 0xffc94d, emissive: 0xffa41a, emissiveIntensity: 0.9, roughness: 0.05, clearcoat: 1, transparent: true });
+const tongueMat = new THREE.MeshPhysicalMaterial({ color: 0xc9677a, roughness: 0.4, clearcoat: 0.4, transparent: true });
+
+/* ================= JEWELLERY BUILDERS ================= */
+class ChainCurve extends THREE.Curve {
+  getPoint(t, target = new THREE.Vector3()) {
+    const x = (t - 0.5) * 3.4;
+    return target.set(x, -0.6 + 1.3 * (x / 1.7) ** 2, 0);
+  }
+}
+const chain = new ChainCurve();
+const chainAt = (t) => chain.getPoint(t);
+
+function gemGeo(s) {
+  const pts = [[0, -1], [0.85, -0.2], [0.97, 0], [0.8, 0.28], [0.6, 0.45], [0, 0.5]].map(([x, y]) => new THREE.Vector2(x, y));
+  const g = new THREE.LatheGeometry(pts, 10);
+  g.translate(0, 0.25, 0);
+  g.scale(s, s, s);
+  return g;
+}
+const mk = (geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); return m; };
+const gemAt = (type, s, x, y, z) => mk(gemGeo(s), GEM[type] || GEM.diamond, x, y, z);
+
+function buildRing(o) {
+  const g = new THREE.Group(), M = METAL[o.metal];
+  g.add(mk(new THREE.TorusGeometry(0.82, 0.075, 32, 160), M));
+  for (let i = 0; i < 22; i++) {
+    const a = Math.PI / 2 + (i - 10.5) * 0.1;
+    g.add(gemAt('diamond', 0.07, Math.cos(a) * 0.9, Math.sin(a) * 0.9, 0));
+  }
+  g.add(mk(new THREE.CylinderGeometry(0.2, 0.14, 0.16, 8), M, 0, 0.975, 0));
+  for (const [x, z] of [[0.17, 0], [-0.17, 0], [0, 0.17], [0, -0.17]]) g.add(mk(new THREE.CylinderGeometry(0.025, 0.025, 0.4, 6), M, x, 1.2, z));
+  g.add(gemAt(o.gem, 0.34, 0, 1.26, 0));
+  return g;
+}
+
+function buildNecklace(o) {
+  const g = new THREE.Group(), M = METAL[o.metal || 'gold'];
+  g.add(mk(new THREE.TubeGeometry(chain, 260, 0.035, 10, false), M));
+  g.add(mk(new THREE.TorusGeometry(0.12, 0.03, 16, 48), M, 0, -0.74, 0));
+  g.add(gemAt(o.gem || 'diamond', 0.56, 0, PEND_Y, 0));
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * Math.PI * 2;
+    g.add(gemAt('diamond', 0.075, Math.cos(a) * 0.62, PEND_Y + Math.sin(a) * 0.62, 0));
+  }
+  const acc = o.accent || (o.gem === 'sapphire' ? 'diamond' : 'sapphire');
+  for (const t of ACC_T) { const c = chainAt(t); g.add(gemAt(acc, 0.1, c.x, c.y, c.z)); }
+  return g;
+}
+
+function buildPendant(o) {
+  const g = new THREE.Group(), M = METAL[o.metal || 'gold'];
+  g.add(gemAt(o.gem, 0.7, 0, 0, 0));
+  g.add(mk(new THREE.TorusGeometry(0.2, 0.04, 16, 48), M, 0, 0.73, 0));
+  g.add(mk(new THREE.TorusGeometry(0.95, 0.025, 8, 96, Math.PI * 1.25), M, 0, 0, 0)).rotation.z = -Math.PI * 0.125;
+  for (let i = 0; i < 18; i++) {
+    const a = (i / 18) * Math.PI * 2;
+    g.add(gemAt('diamond', 0.09, Math.cos(a) * 0.8, Math.sin(a) * 0.8, 0));
+  }
+  return g;
+}
+
+function buildEarrings(o) {
+  const g = new THREE.Group(), M = METAL[o.metal];
+  for (const s of [-1, 1]) {
+    const x = s * 0.62;
+    g.add(mk(new THREE.TorusGeometry(0.14, 0.025, 12, 40), M, x, 0.78, 0));
+    g.add(gemAt('diamond', 0.14, x, 0.5, 0));
+    g.add(mk(new THREE.CylinderGeometry(0.035, 0.035, 0.2, 8), M, x, 0.3, 0));
+    g.add(mk(new THREE.CylinderGeometry(0.2, 0.16, 0.12, 24), M, x, 0.16, 0));
+    g.add(gemAt(o.gem, 0.38, x, -0.16, 0));
+  }
+  return g;
+}
+
+function buildBracelet(o) {
+  const g = new THREE.Group(), M = METAL[o.metal], R = 1.25;
+  const band = mk(new THREE.TorusGeometry(R, 0.07, 24, 220), M);
+  band.rotation.x = Math.PI / 2; g.add(band);
+  for (let i = 0; i < 32; i++) {
+    const a = (i / 32) * Math.PI * 2;
+    g.add(gemAt(o.gem || 'diamond', 0.11, Math.cos(a) * R, 0.1, Math.sin(a) * R));
+  }
+  return g;
+}
+
+function buildCuff(o) {
+  const g = new THREE.Group(), M = METAL[o.metal];
+  const arc = Math.PI * 1.65;
+  const band = mk(new THREE.TorusGeometry(1, 0.13, 28, 180, arc), M);
+  band.rotation.z = -Math.PI * 0.325; g.add(band);
+  for (const k of [0.2, 0.5, 0.8]) {
+    const th = k * arc - Math.PI * 0.325;
+    g.add(gemAt(o.gem || 'sapphire', 0.2, Math.cos(th), Math.sin(th), 0.16));
+  }
+  return g;
+}
+
+function buildJewel(p) {
+  switch (p.type) {
+    case 'ring': return buildRing(p);
+    case 'necklace': return buildNecklace(p);
+    case 'pendant': return buildPendant(p);
+    case 'earrings': return buildEarrings(p);
+    case 'bracelet': return buildBracelet(p);
+    case 'cuff': return buildCuff(p);
+  }
+  return new THREE.Group();
+}
+
+/* ================= HERO: NECKLACE + GLINTS ================= */
+const heroJewel = buildNecklace({ gem: 'diamond', accent: 'sapphire', metal: 'gold' });
+heroJewel.position.copy(JEWEL_POS);
+heroJewel.scale.setScalar(0.001);
+heroJewel.visible = false;
+scene.add(heroJewel);
+
+const starMap = starTex();
+const glints = [];
+for (let i = 0; i < 16; i++) {
+  const c = chainAt(Math.random());
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: starMap, color: 0xfff1c8, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+  s.position.set(c.x, c.y, c.z + 0.12); s.scale.setScalar(0.35);
+  heroJewel.add(s); glints.push({ s, ph: Math.random() * 10, k: 0.6 + Math.random() * 0.8 });
+}
+for (let i = 0; i < 6; i++) {
+  const a = Math.random() * Math.PI * 2;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: starMap, color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+  s.position.set(Math.cos(a) * 0.62, PEND_Y + Math.sin(a) * 0.62, 0.15); s.scale.setScalar(0.3);
+  heroJewel.add(s); glints.push({ s, ph: Math.random() * 10, k: 0.7 + Math.random() * 0.6 });
+}
+
+/* ================= PANTHER ================= */
+const panther = new THREE.Group();
+scene.add(panther);
+const pb = new THREE.Group(); panther.add(pb);
+const sphGeo = new THREE.SphereGeometry(1, 40, 28);
+function ell(par, x, y, z, rx, ry, rz, mat = furMat) {
+  const m = new THREE.Mesh(sphGeo, mat); m.position.set(x, y, z); m.scale.set(rx, ry, rz); par.add(m); return m;
+}
+// torso
+ell(pb, 0, 1.35, 0, 1.1, 0.55, 0.55);
+ell(pb, 0.75, 1.4, 0, 0.6, 0.6, 0.55);
+ell(pb, -0.8, 1.35, 0, 0.55, 0.55, 0.5);
+ell(pb, 1.0, 1.55, 0, 0.35, 0.35, 0.35);
+
+// head
+const head = new THREE.Group(); head.position.set(1.25, 1.55, 0); pb.add(head);
+ell(head, 0.2, 0.1, 0, 0.45, 0.4, 0.4);
+ell(head, 0.65, -0.05, 0, 0.35, 0.2, 0.2);
+const jaw = new THREE.Group(); jaw.position.set(0.5, -0.12, 0); head.add(jaw);
+ell(jaw, 0.22, -0.02, 0, 0.3, 0.08, 0.16);
+const tongue = ell(jaw, 0.46, 0.02, 0, 0.2, 0.035, 0.11, tongueMat);
+ell(head, 0.58, 0.22, 0.2, 0.09, 0.09, 0.09, eyeMat);
+ell(head, 0.58, 0.22, -0.2, 0.09, 0.09, 0.09, eyeMat);
+ell(head, 0.64, 0.22, 0.2, 0.035, 0.07, 0.035, darkMat);
+ell(head, 0.64, 0.22, -0.2, 0.035, 0.07, 0.035, darkMat);
+ell(head, 0.98, 0.02, 0, 0.07, 0.06, 0.09, darkMat);
+for (const z of [0.22, -0.22]) {
+  const ear = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.32, 20), furMat);
+  ear.position.set(-0.1, 0.52, z); ear.rotation.z = -0.2; head.add(ear);
+}
+
+// legs
+const legs = {};
+function makeLeg(x, z, key) {
+  const hip = new THREE.Group(); hip.position.set(x, 1.35, z); pb.add(hip);
+  ell(hip, 0, -0.275, 0, 0.16, 0.3, 0.16);
+  const knee = new THREE.Group(); knee.position.set(0, -0.55, 0); hip.add(knee);
+  ell(knee, 0, -0.3, 0, 0.12, 0.32, 0.12);
+  const ank = new THREE.Group(); ank.position.set(0, -0.6, 0); knee.add(ank);
+  ell(ank, 0.06, -0.08, 0.02, 0.17, 0.1, 0.13);
+  legs[key] = { hip, knee };
+}
+makeLeg(0.85, 0.3, 'FL'); makeLeg(0.85, -0.3, 'FR'); makeLeg(-0.85, 0.3, 'BL'); makeLeg(-0.85, -0.3, 'BR');
+
+// tail
+const tail = [];
+for (let i = 0; i < 8; i++) {
+  const r = 0.16 - 0.014 * i, bx = -1.5 - 0.4 * i, by = 1.3 + 0.1 * i + 0.12 * Math.sin(i * 0.7);
+  tail.push({ m: ell(pb, bx, by, 0, 0.24, r, r), bx, by });
+}
+
+// contact shadow
+const shadow = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 1.8), new THREE.MeshBasicMaterial({ map: softTex(), transparent: true, depthWrite: false }));
+shadow.rotation.x = -Math.PI / 2; scene.add(shadow);
+
+/* ================= BIRDS (Greek doves) ================= */
+const birdMat = new THREE.MeshStandardMaterial({ color: 0xf6f1e4, roughness: 0.35, metalness: 0.1, emissive: 0x3a2d10, emissiveIntensity: 0.4, side: THREE.DoubleSide });
+const birds = [];
+for (let i = 0; i < 12; i++) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.5, 14, 10), birdMat);
+  body.scale.set(0.2, 0.2, 0.55); g.add(body);
+  const wings = [];
+  for (const side of [1, -1]) {
+    const wg = new THREE.Group();
+    const wm = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.22), birdMat);
+    wm.position.set(side * 0.45, 0.02, 0); wg.add(wm); g.add(wg); wings.push(wg);
+  }
+  scene.add(g);
+  birds.push({ g, wings, off: Math.random() * Math.PI * 2, sp: 0.12 + Math.random() * 0.12, rx: 7 + Math.random() * 5, rz: 2 + Math.random() * 2, ry: 0.6 + Math.random() * 0.8, fl: 4 + Math.random() * 3, size: 0.35 + Math.random() * 0.2 });
+}
+
+/* ================= PARTICLES (the golden spirits) ================= */
+const U = {
+  uTime: { value: 0 }, uLetter: { value: 0 }, uPanther: { value: 0 }, uJewel: { value: 0 },
+  uFade: { value: 0 }, uTurb: { value: 1 }, uRoar: { value: 0 }, uSapph: { value: 0 },
+  uSize: { value: 42 * renderer.getPixelRatio() }, uAlpha: { value: 1 },
+  uMouse: { value: new THREE.Vector3(999, 999, 0) }, uMouseOn: { value: 0 },
+};
+const pMat = new THREE.ShaderMaterial({
+  uniforms: U,
+  vertexShader: `
+    attribute vec3 aScatter; attribute vec3 aLetter; attribute vec3 aPanther; attribute vec3 aJewel; attribute float aRand;
+    uniform float uTime, uLetter, uPanther, uJewel, uFade, uTurb, uRoar, uSapph, uSize, uAlpha, uMouseOn;
+    uniform vec3 uMouse;
+    varying vec3 vColor; varying float vA;
+    float ease(float t){ return t*t*(3.0-2.0*t); }
+    void main(){
+      float tl = clamp((uLetter - aRand*0.35)/0.65, 0.0, 1.0);
+      float tp = clamp((uPanther - aRand*0.35)/0.65, 0.0, 1.0);
+      float tj = clamp((uJewel - aRand*0.35)/0.65, 0.0, 1.0);
+      vec3 p = mix(aScatter, aLetter, ease(tl));
+      p = mix(p, aPanther, ease(tp));
+      p = mix(p, aJewel, ease(tj));
+      vec3 n = vec3(sin(uTime*0.8+aRand*53.0), cos(uTime*0.6+aRand*31.0), sin(uTime*0.7+aRand*17.0));
+      p += n * (0.04 + uTurb*0.45);
+      p += vec3(sin(aRand*90.0+uTime*40.0), cos(aRand*70.0+uTime*35.0), 0.0) * uRoar * 0.3;
+      vec3 d = p - uMouse;
+      float m = exp(-dot(d,d)*0.6) * uMouseOn;
+      p += normalize(d + vec3(0.0001)) * m * 0.9;
+      vec4 mv = modelViewMatrix * vec4(p,1.0);
+      gl_Position = projectionMatrix * mv;
+      gl_PointSize = uSize * (0.35 + aRand*0.9) * (0.9 + 0.2*sin(uTime*2.0+aRand*40.0)) / -mv.z;
+      vec3 gold = mix(vec3(1.0,0.78,0.38), vec3(1.0,0.95,0.8), aRand);
+      vec3 sap = vec3(0.35,0.6,1.0);
+      float isSap = step(0.93, aRand) * uSapph;
+      vColor = mix(gold, sap, isSap);
+      vA = uAlpha * (1.0 - uFade) * (0.6 + 0.4*sin(uTime*3.0 + aRand*60.0));
+    }`,
+  fragmentShader: `
+    varying vec3 vColor; varying float vA;
+    void main(){
+      vec2 c = gl_PointCoord - vec2(0.5);
+      float d = length(c)*2.0;
+      float a = clamp(1.0 - d, 0.0, 1.0);
+      a = a*a*(3.0 - 2.0*a) * a;
+      gl_FragColor = vec4(vColor*1.6, a*vA);
+    }`,
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+});
+
+const PARTS = []; // [x,y,z, rx,ry,rz] panther rest-pose ellipsoids (local)
+const addPart = (...a) => PARTS.push(a);
+addPart(0, 1.35, 0, 1.1, 0.55, 0.55); addPart(0.75, 1.4, 0, 0.6, 0.6, 0.55);
+addPart(-0.8, 1.35, 0, 0.55, 0.55, 0.5); addPart(1.0, 1.55, 0, 0.35, 0.35, 0.35);
+addPart(1.45, 1.65, 0, 0.45, 0.4, 0.4); addPart(1.9, 1.5, 0, 0.35, 0.2, 0.2);
+for (const x of [0.85, -0.85]) for (const z of [0.3, -0.3]) {
+  addPart(x, 1.075, z, 0.16, 0.3, 0.16); addPart(x, 0.5, z, 0.12, 0.32, 0.12); addPart(x + 0.06, 0.12, z + 0.02, 0.17, 0.1, 0.13);
+}
+for (let i = 0; i < 8; i++) { const r = 0.16 - 0.014 * i; addPart(-1.5 - 0.4 * i, 1.3 + 0.1 * i + 0.12 * Math.sin(i * 0.7), 0, 0.24, r, r); }
+const PW = PARTS.map(p => p[3] * p[4] + p[4] * p[5] + p[5] * p[3]);
+const PWt = PW.reduce((a, b) => a + b, 0);
+function pickPart() {
+  let r = Math.random() * PWt;
+  for (let k = 0; k < PARTS.length; k++) { r -= PW[k]; if (r <= 0) return PARTS[k]; }
+  return PARTS[PARTS.length - 1];
+}
+
+const P = { s: new Float32Array(N * 3), l: new Float32Array(N * 3), p: new Float32Array(N * 3), j: new Float32Array(N * 3), r: new Float32Array(N) };
+
+async function sampleLetters() {
+  try { await document.fonts.load('700 240px Cinzel'); } catch (e) {}
+  const W = 1400, H = 340;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = '700 240px Cinzel, Georgia, serif';
+  if ('letterSpacing' in g) g.letterSpacing = '22px';
+  g.fillText('GREERY', W / 2, H / 2 + 8);
+  const d = g.getImageData(0, 0, W, H).data;
+  const pts = [];
+  for (let y = 0; y < H; y += 3) for (let x = 0; x < W; x += 3) {
+    if (d[(y * W + x) * 4 + 3] > 128) pts.push([(x / W - 0.5) * TITLE_W, TITLE_Y - (y / H - 0.5) * TITLE_H]);
+  }
+  return pts;
+}
+
+const letters = await sampleLetters();
+
+for (let i = 0; i < N; i++) {
+  const i3 = i * 3;
+  const d = randUnit(), r = 5 + Math.random() * 7;
+  P.s[i3] = d[0] * r * 1.4; P.s[i3 + 1] = d[1] * r * 0.7 + 1; P.s[i3 + 2] = d[2] * r * 0.6 - 2;
+
+  const L = letters[(Math.random() * letters.length) | 0] || [0, 0];
+  P.l[i3] = L[0]; P.l[i3 + 1] = L[1]; P.l[i3 + 2] = (Math.random() - 0.5) * 0.25;
+
+  const part = pickPart(), u = randUnit();
+  P.p[i3] = part[0] + u[0] * part[3];
+  P.p[i3 + 1] = PANTHER_Y + part[1] + u[1] * part[4];
+  P.p[i3 + 2] = PANTHER_Z + part[2] + u[2] * part[5];
+
+  const q = Math.random(), v = randUnit();
+  let x, y, z;
+  if (q < 0.42) {
+    const c = chainAt(Math.random());
+    x = c.x + v[0] * 0.035; y = c.y + v[1] * 0.035; z = v[2] * 0.035;
+  } else if (q < 0.78) {
+    const s = PEND_S / (Math.abs(v[0]) + Math.abs(v[1]) + Math.abs(v[2]));
+    x = v[0] * s; y = PEND_Y + v[1] * s; z = v[2] * s;
+  } else {
+    const c = chainAt(ACC_T[(Math.random() * ACC_T.length) | 0]);
+    x = c.x + v[0] * 0.1; y = c.y + v[1] * 0.1; z = v[2] * 0.1;
+  }
+  P.j[i3] = JEWEL_POS.x + x * JEWEL_SCALE;
+  P.j[i3 + 1] = JEWEL_POS.y + y * JEWEL_SCALE;
+  P.j[i3 + 2] = JEWEL_POS.z + z * JEWEL_SCALE;
+  P.r[i] = Math.random();
+}
+
+const pGeo = new THREE.BufferGeometry();
+pGeo.setAttribute('position', new THREE.BufferAttribute(P.s, 3));
+pGeo.setAttribute('aScatter', new THREE.BufferAttribute(P.s, 3));
+pGeo.setAttribute('aLetter', new THREE.BufferAttribute(P.l, 3));
+pGeo.setAttribute('aPanther', new THREE.BufferAttribute(P.p, 3));
+pGeo.setAttribute('aJewel', new THREE.BufferAttribute(P.j, 3));
+pGeo.setAttribute('aRand', new THREE.BufferAttribute(P.r, 1));
+const points = new THREE.Points(pGeo, pMat);
+points.frustumCulled = false;
+scene.add(points);
+
+/* ================= AUDIO (synth roar) ================= */
+let actx = null, master = null;
+function unlockAudio() {
+  if (actx) { if (actx.state === 'suspended') actx.resume(); return; }
+  actx = new (window.AudioContext || window.webkitAudioContext)();
+  master = actx.createGain(); master.gain.value = 0.9; master.connect(actx.destination);
+}
+function playRoar() {
+  if (!actx || !master) return;
+  const t0 = actx.currentTime, dur = 3.4;
+  const buf = actx.createBuffer(1, actx.sampleRate * dur, actx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const noise = actx.createBufferSource(); noise.buffer = buf;
+  const nf = actx.createBiquadFilter(); nf.type = 'bandpass'; nf.Q.value = 1.2;
+  nf.frequency.setValueAtTime(700, t0); nf.frequency.exponentialRampToValueAtTime(220, t0 + dur);
+  const ng = actx.createGain();
+  ng.gain.setValueAtTime(0.0001, t0); ng.gain.exponentialRampToValueAtTime(0.9, t0 + 0.35);
+  ng.gain.exponentialRampToValueAtTime(0.4, t0 + 1.8); ng.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  noise.connect(nf).connect(ng).connect(master);
+
+  const osc = actx.createOscillator(); osc.type = 'sawtooth';
+  osc.frequency.setValueAtTime(120, t0); osc.frequency.linearRampToValueAtTime(55, t0 + dur);
+  const vib = actx.createOscillator(); vib.frequency.value = 7;
+  const vg = actx.createGain(); vg.gain.value = 9;
+  vib.connect(vg).connect(osc.frequency);
+  const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 500;
+  const og = actx.createGain();
+  og.gain.setValueAtTime(0.0001, t0); og.gain.exponentialRampToValueAtTime(0.5, t0 + 0.35); og.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  osc.connect(lp).connect(og).connect(master);
+
+  noise.start(t0); osc.start(t0); vib.start(t0);
+  noise.stop(t0 + dur); osc.stop(t0 + dur); vib.stop(t0 + dur);
+}
+
+/* ================= SHOCKWAVES ================= */
+const shocks = [];
+function spawnShock() {
+  const m = new THREE.Mesh(new THREE.RingGeometry(0.15, 0.18, 96), new THREE.MeshBasicMaterial({ color: 0xffd98a, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+  head.getWorldPosition(m.position);
+  scene.add(m);
+  shocks.push({ m, born: performance.now() / 1000 });
+}
+
+/* ================= UI STATE ================= */
+const SUBS = [
+  [0, 'Before time, the spirits of Olympus drifted through the golden dark.'],
+  [6, 'They gathered their light and wrote a name across the heavens.'],
+  [12, 'Behold, the White Guardian of the Atelier approaches.'],
+  [21.5, 'It answers the gods with a roar that shakes the marble halls.'],
+  [28, 'Then it cleanses its paws in the light of the sun.'],
+  [36, 'Its spirit condenses into gold, and into stars.'],
+  [44, 'Forged for the immortals. Crafted for you.'],
+  [52, 'Twelve masterpieces await, and now they are yours to choose.'],
+];
+let subIdx = -2;
+function setSub(text) {
+  const el = $('#subtitle');
+  el.style.opacity = 0;
+  setTimeout(() => { el.textContent = text; el.style.opacity = 1; }, 450);
+}
+
+let startTime = null;
+const fired = { roar: false, roar2: false };
+let autoEntered = false, entering = false;
+let heroActive = true, rafId = 0;
+let lastNow = performance.now();
+let prevX = -10, walkPhase = 0;
+let roarAmt = 0, lickAmt = 0, mSX = 0, mSY = 0;
+const ndc = new THREE.Vector2(0, 0);
+let mouseOn = false, mouseTimer = 0;
+const raycaster = new THREE.Raycaster();
+const zPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -1);
+const mouseWorld = new THREE.Vector3(999, 999, 0);
+
+function skipTo(sec) {
+  fired.roar = fired.roar2 = true;
+  startTime = performance.now() - sec * 1000;
+}
+
+/* ================= HERO LOOP ================= */
+function frame(now) {
+  rafId = 0;
+  if (!heroActive) return;
+  const dt = Math.min(0.05, (now - lastNow) / 1000); lastNow = now;
+  const time = now / 1000;
+  const T = startTime === null ? 0 : (now - startTime) / 1000;
+
+  roarAmt = smooth(21.4, 22.3, T) * (1 - smooth(26.5, 28.5, T));
+  lickAmt = smooth(28, 29, T) * (1 - smooth(35, 36, T));
+  if (!fired.roar && T >= 21.4) { fired.roar = true; playRoar(); spawnShock(); }
+  if (!fired.roar2 && T >= 22.8) { fired.roar2 = true; spawnShock(); }
+  if (!autoEntered && T >= 60) enterCatalog();
+
+  // particle uniforms
+  U.uTime.value = time;
+  U.uLetter.value = smooth(6, 12, T);
+  U.uTurb.value = 1 - 0.8 * smooth(6, 12, T) + 0.6 * roarAmt;
+  U.uPanther.value = smooth(36.8, 41, T);
+  U.uJewel.value = smooth(41, 46, T);
+  U.uSapph.value = smooth(41, 46, T);
+  U.uFade.value = smooth(44.5, 48.5, T);
+  U.uRoar.value = roarAmt;
+  raycaster.setFromCamera(ndc, camera);
+  raycaster.ray.intersectPlane(zPlane, mouseWorld);
+  U.uMouse.value.copy(mouseWorld);
+  U.uMouseOn.value = (mouseOn && T > 6 && T < 36) ? 1 : 0;
+  mSX += (ndc.x - mSX) * 0.04; mSY += (ndc.y - mSY) * 0.04;
+
+  // panther locomotion
+  const px = T >= 12 ? -10 + 10 * smooth(12, 21, T) : -10;
+  const fade = 1 - smooth(36.5, 40, T);
+  panther.visible = T >=
